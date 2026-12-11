@@ -124,6 +124,8 @@ button {
   background: var(--card);
   border-radius: 20px;
   padding: 8px;
+  /* מסתיר תוכן שנגלל מתחת לניווט ומצדדיו */
+  box-shadow: 0 12px 0 12px var(--bg);
 }
 
 .bottom-nav__tab {
@@ -176,4 +178,377 @@ button {
 .list__title {
   font-size: 17px;
   font-weight: 700;
+}
+
+/* ---- עזרי פריסה ---- */
+
+.stack-2,
+.stack-6,
+.stack-12 {
+  display: flex;
+  flex-direction: column;
+}
+.stack-2 { gap: 2px; }
+.stack-6 { gap: 6px; }
+.stack-12 { gap: 12px; }
+
+.center {
+  text-align: center;
+  align-self: center;
+}
+
+.row-spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.muted--sm {
+  font-size: 13px;
+}
+
+/* ---- כפתורים ---- */
+
+.btn-primary {
+  height: 72px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--primary);
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 800;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-primary--md {
+  height: 60px;
+  border-radius: 16px;
+  font-size: 20px;
+}
+
+.btn-primary:active {
+  filter: brightness(0.85);
+}
+
+.btn-outline {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--outline);
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.btn-outline--danger {
+  color: #fca5a5;
+}
+
+.btn-text {
+  min-height: var(--touch);
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.btn-text--accent {
+  color: var(--accent);
+  font-weight: 700;
+  padding: 8px 12px;
+}
+
+.btn-text:disabled {
+  opacity: 0.4;
+}
+
+.icon-btn {
+  width: var(--touch);
+  height: var(--touch);
+  flex: none;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.link-secondary {
+  align-self: center;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 12px 8px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- בית ---- */
+
+.card--compact {
+  border-radius: 20px;
+  padding: 18px 20px;
+  gap: 6px;
+}
+
+.card__headline {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.plan-title {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.plan-muscles {
+  font-size: 16px;
+  color: #d9d9e6;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  font-size: 13px;
+}
+
+.week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.week__label {
+  color: var(--text-muted);
+}
+
+.week__label--today {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.week__cell {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.week__cell--done {
+  background: var(--surface);
+}
+
+.week__cell--today {
+  border: 2px solid var(--progress);
+  color: var(--accent);
+}
+
+.week__cell--today.week__cell--done {
+  color: var(--text);
+}
+
+.warning {
+  background: #2a2113;
+  border: 1px solid #6b5420;
+  color: #fde68a;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 14px;
+}
+
+/* ---- אימון ---- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topbar--spread {
+  justify-content: space-between;
+}
+
+.topbar__title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.topbar__clock {
+  min-width: var(--touch);
+  text-align: left;
+  font-size: 15px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  display: grid;
+  gap: 4px;
+}
+
+.progress__seg {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface);
+}
+.progress__seg--done { background: var(--progress); }
+.progress__seg--current { background: var(--text); }
+.progress__seg--skipped { background: var(--outline); }
+
+.exercise-image {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 20px;
+  background: var(--card);
+  object-fit: contain;
+}
+
+.exercise-image--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.exercise-name {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.link-video {
+  align-self: flex-start;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 8px 0;
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+}
+
+.set-card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.set-card__end {
+  text-align: left;
+}
+
+.big-number {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.big-number__of {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.weight-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.weight-form__input {
+  width: 72px;
+  height: var(--touch);
+  border-radius: 12px;
+  border: 1px solid var(--outline);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* מתחת ל-16px ספארי מגדיל את התצוגה בפוקוס */
+  text-align: center;
+}
+
+.bottom-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialog {
+  width: min(350px, calc(100vw - 40px));
+  border: 0;
+  border-radius: 24px;
+  padding: 24px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.7);
+}
+
+.dialog__title {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* ---- סיום ---- */
+
+.summary {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.summary dt {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.summary dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: left;
 }

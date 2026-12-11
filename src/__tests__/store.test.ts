@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '../types';
+import { completeSet, createWorkout } from '../workout';
 
 class MemoryStorage {
   private data = new Map<string, string>();
   getItem(key: string) {
     return this.data.get(key) ?? null;
   }
+  failWrites = false;
   setItem(key: string, value: string) {
+    if (this.failWrites) throw new DOMException('full', 'QuotaExceededError');
     this.data.set(key, value);
   }
   removeItem(key: string) {
@@ -49,16 +52,21 @@ describe('שכבת האחסון', () => {
 
   it('שינויים נשמרים ונטענים בפתיחה מחדש', async () => {
     const first = await openApp();
+    // אימון פעיל באמצע: תרגיל שני, אחרי סט אחד
+    let active = createWorkout('B', new Date('2026-12-11T17:00:00'), 's2');
+    for (let i = 0; i < 4; i++) active = completeSet(active, new Date());
     first.update((s) => ({
       ...s,
       sessions: [SESSION],
-      active: { session: { ...SESSION, id: 's2', finishedAt: undefined }, slotIndex: 1 },
+      active,
       settings: { plankDurationSec: 90 },
     }));
 
     const second = await openApp();
     expect(second.getState().sessions).toEqual([SESSION]);
+    expect(second.getState().active).toEqual(active);
     expect(second.getState().active?.slotIndex).toBe(1);
+    expect(second.getState().active?.session.slots[1].setsDone).toBe(1);
     expect(second.getState().settings.plankDurationSec).toBe(90);
   });
 
@@ -135,6 +143,74 @@ describe('שכבת האחסון', () => {
       store.importBackup('{"app":"igym","version":1,"sessions":[{"id":1}]}'),
     ).toThrow();
     expect(store.getState().sessions).toEqual([SESSION]);
+  });
+
+  it('ייבוא עם שדות פגומים בעומק המבנה נדחה', async () => {
+    const store = await openApp();
+    const backup = (patch: object) =>
+      JSON.stringify({ app: 'igym', schemaVersion: 1, sessions: [SESSION], ...patch });
+
+    expect(() => store.importBackup(backup({}))).not.toThrow();
+    const badSlot = { ...SESSION, slots: [{ slotId: 'B1', exerciseId: 'pec-fly', setsDone: -1, status: 'done' }] };
+    expect(() => store.importBackup(backup({ sessions: [badSlot] }))).toThrow();
+    expect(() => store.importBackup(backup({ sessions: [{ ...SESSION, startedAt: 'אתמול' }] }))).toThrow();
+    expect(() => store.importBackup(backup({ exerciseOverrides: { squat: { enabled: 'כן' } } }))).toThrow();
+    expect(() => store.importBackup(backup({ customExercises: [{ id: 'c1', name: 'x', primaryMuscle: 'neck' }] }))).toThrow();
+    expect(() => store.importBackup('x'.repeat(5_000_001))).toThrow('גדול מדי');
+  });
+
+  it('ייבוא מנקה שדות לא מוכרים וקישורי וידאו שאינם ליוטיוב', async () => {
+    const store = await openApp();
+    store.importBackup(
+      JSON.stringify({
+        app: 'igym',
+        schemaVersion: 1,
+        exerciseOverrides: {
+          squat: { videoUrl: 'javascript:alert(1)', evil: true, lastWeightKg: 60 },
+          deadlift: { videoUrl: 'https://youtu.be/abc' },
+        },
+      }),
+    );
+    expect(store.getState().exerciseOverrides.squat).toEqual({ lastWeightKg: 60 });
+    expect(store.getExercise('deadlift')!.videoUrl).toBe('https://youtu.be/abc');
+  });
+
+  it('גרסת סכמה: נשמרת באחסון, גרסה חדשה מדי נדחית, נתונים ישנים בלי גרסה נטענים', async () => {
+    const store = await openApp();
+    store.update((s) => ({ ...s, sessions: [SESSION] }));
+    expect(JSON.parse(storage.getItem('igym.v1')!).schemaVersion).toBe(1);
+    expect(JSON.parse(store.exportBackup()).schemaVersion).toBe(1);
+    expect(() =>
+      store.importBackup(JSON.stringify({ app: 'igym', schemaVersion: 2, sessions: [] })),
+    ).toThrow('גרסה חדשה');
+
+    storage.setItem('igym.v1', JSON.stringify({ sessions: [SESSION] }));
+    expect((await openApp()).getState().sessions).toEqual([SESSION]);
+  });
+
+  it('אימון פעיל שלא מתאים לתוכנית נזנח בלי לאבד את ההיסטוריה', async () => {
+    storage.setItem(
+      'igym.v1',
+      JSON.stringify({
+        schemaVersion: 1,
+        sessions: [SESSION],
+        active: { session: { ...SESSION, finishedAt: undefined }, slotIndex: 1 },
+      }),
+    );
+    const store = await openApp();
+    expect(store.getState().active).toBeNull();
+    expect(store.getState().sessions).toEqual([SESSION]);
+  });
+
+  it('כשל בשמירה (אחסון מלא) לא מפיל את האפליקציה ומדווח', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const store = await openApp();
+    storage.failWrites = true;
+    expect(() => store.update((s) => ({ ...s, sessions: [SESSION] }))).not.toThrow();
+    expect(store.getState().sessions).toEqual([SESSION]);
+    storage.failWrites = false;
+    store.update((s) => s);
+    expect(JSON.parse(storage.getItem('igym.v1')!).sessions).toHaveLength(1);
   });
 
   it('נתונים פגומים בדיסק לא מפילים את האפליקציה ונשמרים בצד', async () => {

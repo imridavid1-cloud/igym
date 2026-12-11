@@ -6,6 +6,9 @@ import '@fontsource/heebo/700.css';
 import '@fontsource/heebo/800.css';
 import './styles.css';
 import { App } from './App';
+import { requestPersistentStorage } from './store';
+
+requestPersistentStorage();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,14 +1,28 @@
 import { useSyncExternalStore } from 'react';
 import { SEED_EXERCISES } from './data/exercises';
 import type { ActiveWorkout, Exercise, Session, Settings } from './types';
+import {
+  isRecord,
+  parseActive,
+  parseExercise,
+  parseExerciseFields,
+  parseSession,
+  parseSettings,
+} from './validate';
 
 /**
  * שכבת האחסון: כל הנתונים של המשתמש במפתח אחד ב-localStorage.
  * מאגר התרגילים עצמו מגיע מהקוד (SEED_EXERCISES); כאן נשמרות רק העריכות
  * של המשתמש, כך שעדכון של האפליקציה לא דורס אותן.
+ * זה המודול היחיד שנוגע ב-localStorage.
  */
 export const STORAGE_KEY = 'igym.v1';
-const BACKUP_VERSION = 1;
+
+/** גרסת מבנה הנתונים. כל שינוי במבנה מעלה אותה ומוסיף מיגרציה למטה. */
+export const SCHEMA_VERSION = 1;
+
+/** קובץ גיבוי גדול מזה נדחה בלי לנסות לפענח אותו */
+const MAX_BACKUP_CHARS = 5_000_000;
 
 export interface AppState {
   /** שדות שהמשתמש שינה בתרגילים מהמאגר, לפי מזהה תרגיל */
@@ -22,79 +36,70 @@ export interface AppState {
   settings: Settings;
 }
 
-export interface Backup extends AppState {
-  app: 'igym';
-  version: number;
-  exportedAt: string;
-}
-
 function emptyState(): AppState {
   return {
     exerciseOverrides: {},
     customExercises: [],
     sessions: [],
     active: null,
-    settings: { plankDurationSec: 60 },
+    settings: parseSettings(undefined),
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+/**
+ * מיגרציות: MIGRATIONS[n] ממיר נתונים מגרסה n לגרסה n+1.
+ * כרגע יש רק גרסה 1, אז הרשימה ריקה.
+ */
+const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {};
+
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  // נתונים שנשמרו לפני שנוסף schemaVersion הם גרסה 1 (בגיבוי השדה נקרא version)
+  let version = raw.schemaVersion ?? raw.version ?? 1;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    throw new Error('גרסת הנתונים אינה תקינה');
+  }
+  if (version > SCHEMA_VERSION) {
+    throw new Error('הנתונים נוצרו בגרסה חדשה יותר של האפליקציה');
+  }
+  let current = raw;
+  for (; version < SCHEMA_VERSION; version++) {
+    current = MIGRATIONS[version](current);
+  }
+  return current;
 }
 
-/** בונה מצב תקין מנתונים שנקראו מהדיסק או מקובץ גיבוי. זורק שגיאה אם המבנה שגוי. */
-function parseState(raw: unknown): AppState {
-  if (!isRecord(raw)) throw new Error('מבנה הנתונים אינו תקין');
-  const base = emptyState();
-  const { exerciseOverrides, customExercises, sessions, active, settings } = raw;
+/** בונה מצב תקין מנתונים שנקראו מהמכשיר או מקובץ גיבוי. זורק שגיאה אם המבנה שגוי. */
+function parseState(input: unknown): AppState {
+  if (!isRecord(input)) throw new Error('מבנה הנתונים אינו תקין');
+  const raw = migrate(input);
 
-  if (exerciseOverrides !== undefined && !isRecord(exerciseOverrides)) {
-    throw new Error('עריכות התרגילים אינן תקינות');
-  }
-  if (customExercises !== undefined && !Array.isArray(customExercises)) {
-    throw new Error('רשימת התרגילים אינה תקינה');
-  }
-  if (sessions !== undefined && !Array.isArray(sessions)) {
-    throw new Error('היסטוריית האימונים אינה תקינה');
-  }
-  for (const session of (sessions as unknown[] | undefined) ?? []) {
-    if (
-      !isRecord(session) ||
-      typeof session.id !== 'string' ||
-      (session.planId !== 'A' && session.planId !== 'B') ||
-      typeof session.startedAt !== 'string' ||
-      !Array.isArray(session.slots)
-    ) {
-      throw new Error('אחד האימונים בהיסטוריה אינו תקין');
-    }
-  }
-  if (active !== undefined && active !== null && !isRecord(active)) {
-    throw new Error('האימון הפעיל אינו תקין');
-  }
-
-  const plank = isRecord(settings) ? settings.plankDurationSec : undefined;
+  const overrides = raw.exerciseOverrides ?? {};
+  if (!isRecord(overrides)) throw new Error('עריכות התרגילים אינן תקינות');
+  const custom = raw.customExercises ?? [];
+  if (!Array.isArray(custom)) throw new Error('רשימת התרגילים אינה תקינה');
+  const sessions = raw.sessions ?? [];
+  if (!Array.isArray(sessions)) throw new Error('היסטוריית האימונים אינה תקינה');
 
   return {
-    exerciseOverrides: (exerciseOverrides as AppState['exerciseOverrides']) ?? base.exerciseOverrides,
-    customExercises: (customExercises as Exercise[]) ?? base.customExercises,
-    sessions: (sessions as Session[]) ?? base.sessions,
-    active: (active as ActiveWorkout | null) ?? null,
-    settings: {
-      plankDurationSec:
-        typeof plank === 'number' && plank > 0 ? plank : base.settings.plankDurationSec,
-    },
+    exerciseOverrides: Object.fromEntries(
+      Object.entries(overrides).map(([id, fields]) => [id, parseExerciseFields(fields)]),
+    ),
+    customExercises: custom.map(parseExercise),
+    sessions: sessions.map(parseSession),
+    active: parseActive(raw.active),
+    settings: parseSettings(raw.settings),
   };
 }
 
 function load(): AppState {
+  let text: string | null = null;
   try {
-    const text = localStorage.getItem(STORAGE_KEY);
+    text = localStorage.getItem(STORAGE_KEY);
     return text ? parseState(JSON.parse(text)) : emptyState();
   } catch (error) {
     // לא דורסים נתונים פגומים: שומרים עותק בצד כדי שאפשר יהיה לשחזר ידנית.
     console.error('טעינת הנתונים נכשלה', error);
     try {
-      const text = localStorage.getItem(STORAGE_KEY);
       if (text) localStorage.setItem(`${STORAGE_KEY}.corrupt`, text);
     } catch {
       /* אין מה לעשות */
@@ -104,11 +109,19 @@ function load(): AppState {
 }
 
 let state: AppState = load();
+/** true כשהשמירה האחרונה למכשיר נכשלה (למשל אחסון מלא). המצב בזיכרון עדיין מעודכן. */
+let saveFailed = false;
 const listeners = new Set<() => void>();
 
 function commit(next: AppState) {
   state = next;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, ...state }));
+    saveFailed = false;
+  } catch (error) {
+    console.error('שמירת הנתונים נכשלה', error);
+    saveFailed = true;
+  }
   listeners.forEach((listener) => listener());
 }
 
@@ -132,6 +145,22 @@ export function update(updater: (current: AppState) => AppState) {
  */
 export function useAppState<T>(selector: (current: AppState) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));
+}
+
+export function useSaveFailed(): boolean {
+  return useSyncExternalStore(subscribe, () => saveFailed);
+}
+
+/**
+ * מבקש מהדפדפן לא למחוק את הנתונים כשהאחסון במכשיר מתמלא.
+ * הדפדפן רשאי לסרב, והאפליקציה עובדת גם בלי זה.
+ */
+export function requestPersistentStorage() {
+  try {
+    void navigator.storage?.persist?.().catch(() => {});
+  } catch {
+    /* לא נתמך */
+  }
 }
 
 // ---- תרגילים ----
@@ -201,17 +230,21 @@ export function addExercise(exercise: Omit<Exercise, 'id'>): Exercise {
 // ---- גיבוי ----
 
 export function exportBackup(): string {
-  const backup: Backup = {
-    app: 'igym',
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    ...state,
-  };
-  return JSON.stringify(backup, null, 2);
+  return JSON.stringify(
+    {
+      app: 'igym',
+      schemaVersion: SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      ...state,
+    },
+    null,
+    2,
+  );
 }
 
 /** מחליף את כל הנתונים בתוכן קובץ גיבוי. זורק שגיאה (בעברית) אם הקובץ אינו תקין. */
 export function importBackup(text: string) {
+  if (text.length > MAX_BACKUP_CHARS) throw new Error('הקובץ גדול מדי');
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -220,9 +253,6 @@ export function importBackup(text: string) {
   }
   if (!isRecord(raw) || raw.app !== 'igym') {
     throw new Error('הקובץ אינו גיבוי של האפליקציה');
-  }
-  if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) {
-    throw new Error('הגיבוי נוצר בגרסה חדשה יותר של האפליקציה');
   }
   commit(parseState(raw));
 }
