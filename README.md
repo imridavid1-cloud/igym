@@ -36,3 +36,7 @@ PATH=~/.local/node/bin:$PATH npm run deploy
 ```
 
 האייפון מקבל את הגרסה החדשה בפתיחה הבאה של האפליקציה כשיש רשת.
+
+## תמונות
+
+רוב תמונות התרגילים מגיעות מ-[free-exercise-db](https://github.com/yuhonas/free-exercise-db), מאגר בנחלת הכלל. שבע תמונות הגיעו מתוכנית האימונים המקורית.

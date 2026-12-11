@@ -1,4 +1,5 @@
 import type { Exercise, MuscleGroup } from '../types';
+import { EXERCISE_IMAGES } from './images';
 
 const MACHINE = 'מכונה';
 const FREE = 'משקולות חופשיות';
@@ -20,6 +21,7 @@ function ex(
     equipment,
     kind: 'reps',
     enabled: true,
+    image: EXERCISE_IMAGES[id],
     ...extra,
   };
 }

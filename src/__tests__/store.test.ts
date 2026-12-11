@@ -265,8 +265,9 @@ describe('שכבת האחסון', () => {
         },
       }),
     );
-    expect(store.getExercise('squat')!.image).toBeUndefined();
-    expect(store.getExercise('leg-press')!.image).toBeUndefined();
+    // כתובת חיצונית נזרקת, ונשארת התמונה המקומית שמגיעה עם האפליקציה
+    expect(store.getExercise('squat')!.image).toBe('exercises/squat.jpg');
+    expect(store.getExercise('leg-press')!.image).toBe('exercises/leg-press.jpg');
     expect(store.getExercise('deadlift')!.image).toBe('data:image/jpeg;base64,AAAA');
     expect(store.getExercise('plank')!.image).toBe('exercises/plank.jpg');
   });
