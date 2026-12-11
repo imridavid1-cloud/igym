@@ -16,7 +16,7 @@ import {
   sessionMinutes,
   suggestPlan,
 } from '../rules';
-import { selectExercises, useAppState } from '../store';
+import { selectExercises, sessionsSinceBackup, useAppState } from '../store';
 import type { ActiveWorkout, Exercise, PlanId, Session } from '../types';
 
 const dateFormat = new Intl.DateTimeFormat('he-IL', {
@@ -146,6 +146,7 @@ export function HomeScreen() {
   const exercises = useAppState(selectExercises);
   const suggested = suggestPlan(sessions);
   const last = lastSession(sessions);
+  const unsaved = useAppState(sessionsSinceBackup);
   const trainedToday = sessions.some((s) => dayKey(s.startedAt) === dayKey(new Date()));
 
   return (
@@ -157,6 +158,11 @@ export function HomeScreen() {
       {active ? <ResumeCard active={active} /> : <NextCard planId={suggested} sessions={sessions} />}
       {last && <LastCard session={last} exercises={exercises} />}
       <WeekStrip sessions={sessions} suggested={active || trainedToday ? null : suggested} />
+      {unsaved >= 10 && (
+        <a href="#/history" className="reminder">
+          {unsaved} אימונים עוד לא גובו. לייצוא גיבוי
+        </a>
+      )}
     </>
   );
 }

@@ -124,6 +124,15 @@ describe('לוגיקת האימון', () => {
     expect(PLANS.B.slots[2].defaultExerciseId).toBe('flat-press');
   });
 
+  it('תרגיל ברירת מחדל מושבת מוחלף בחלופה הפעילה הראשונה', () => {
+    const disabled = new Set(['flat-press', 'machine-chest-press']);
+    const active = createWorkout('B', START, 'id', (id) => !disabled.has(id));
+    expect(active.session.slots[2].exerciseId).toBe('dumbbell-bench-press');
+    expect(active.session.slots[0].exerciseId).toBe('pec-fly');
+    // אם הכול מושבת, נשארים עם ברירת המחדל
+    expect(createWorkout('B', START, 'id', () => false).session.slots[2].exerciseId).toBe('flat-press');
+  });
+
   it('סיום מוקדם מדלג על מה שנשאר', () => {
     const active = endEarly(press(createWorkout('B', START, 'id'), 4), LATER);
     expect(isFinished(active)).toBe(true);

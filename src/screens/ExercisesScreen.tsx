@@ -6,8 +6,11 @@ export function ExercisesScreen() {
 
   return (
     <>
-      <header className="screen-header">
+      <header className="row-spread">
         <h1 className="screen-header__title">תרגילים</h1>
+        <a href="#/exercises/new" className="btn-outline btn-outline--accent">
+          הוספה
+        </a>
       </header>
       {MUSCLE_ORDER.map((muscle) => {
         const group = exercises.filter((exercise) => exercise.primaryMuscle === muscle);
@@ -19,15 +22,24 @@ export function ExercisesScreen() {
             </h2>
             <ul className="list">
               {group.map((exercise) => (
-                <li
-                  key={exercise.id}
-                  className={exercise.enabled ? 'list__item' : 'list__item list__item--disabled'}
-                >
-                  <span className="list__title">{exercise.name}</span>
-                  <span className="muted">
-                    {exercise.equipment}
-                    {exercise.enabled ? '' : ' · מושבת'}
-                  </span>
+                <li key={exercise.id}>
+                  <a
+                    href={`#/exercises/edit/${exercise.id}`}
+                    className={exercise.enabled ? 'swap-item' : 'swap-item swap-item--disabled'}
+                  >
+                    {exercise.image ? (
+                      <img className="swap-item__thumb" src={exercise.image} alt="" />
+                    ) : (
+                      <span className="swap-item__thumb" />
+                    )}
+                    <span className="stack-4">
+                      <span className="list__title">{exercise.name}</span>
+                      <span className="muted muted--sm">
+                        {exercise.equipment}
+                        {exercise.enabled ? '' : ' · מושבת'}
+                      </span>
+                    </span>
+                  </a>
                 </li>
               ))}
             </ul>

@@ -42,6 +42,12 @@ export function isAllowedVideoUrl(value: string): boolean {
   }
 }
 
+/** תמונה: רק נתיב מקומי בתוך האפליקציה או תמונה מוטמעת, לא כתובת חיצונית */
+export function isAllowedImage(value: string): boolean {
+  if (value.startsWith('data:image/')) return true;
+  return !/^[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith('//');
+}
+
 function optional<T>(value: unknown, check: (v: unknown) => v is T, what: string): T | undefined {
   if (value === undefined || value === null) return undefined;
   if (!check(value)) throw new Error(`${what} אינו תקין`);
@@ -62,14 +68,19 @@ function withoutUndefined<T extends object>(object: T): T {
 export function parseExerciseFields(raw: unknown): Partial<Omit<Exercise, 'id'>> {
   if (!isRecord(raw)) throw new Error('תרגיל אינו תקין');
   const videoUrl = optional(raw.videoUrl, isString, 'קישור לסרטון');
+  const image = optional(raw.image, isString, 'תמונה');
   return withoutUndefined({
     name: optional(raw.name, isString, 'שם תרגיל'),
     primaryMuscle: optional(raw.primaryMuscle, isMuscle, 'קבוצת שריר'),
     secondaryMuscles: optional(raw.secondaryMuscles, isMuscleList, 'שרירים משניים'),
     equipment: optional(raw.equipment, isString, 'ציוד'),
-    image: optional(raw.image, isString, 'תמונה'),
-    // קישור שאינו ליוטיוב נזרק בשקט ולא מכשיל את כל הטעינה
-    videoUrl: videoUrl !== undefined && isAllowedVideoUrl(videoUrl) ? videoUrl : undefined,
+    // תמונה חיצונית או קישור שאינו ליוטיוב נזרקים בשקט ולא מכשילים את כל הטעינה
+    image: image !== undefined && isAllowedImage(image) ? image : undefined,
+    // מחרוזת ריקה = הוסר במפורש על ידי המשתמש, וגוברת על הערך שבמאגר
+    videoUrl:
+      videoUrl !== undefined && (videoUrl === '' || isAllowedVideoUrl(videoUrl))
+        ? videoUrl
+        : undefined,
     kind: optional(raw.kind, isKind, 'סוג תרגיל'),
     enabled: optional(raw.enabled, isBoolean, 'מצב תרגיל'),
     lastWeightKg: optional(raw.lastWeightKg, isWeight, 'משקל'),
@@ -136,7 +147,9 @@ export function parseActive(raw: unknown): ActiveWorkout | null {
 
 export function parseSettings(raw: unknown): Settings {
   const plank = isRecord(raw) ? raw.plankDurationSec : undefined;
-  return {
+  const lastBackupAt = isRecord(raw) && isDate(raw.lastBackupAt) ? raw.lastBackupAt : undefined;
+  return withoutUndefined({
     plankDurationSec: typeof plank === 'number' && plank > 0 && plank <= 600 ? plank : 60,
-  };
+    lastBackupAt,
+  });
 }

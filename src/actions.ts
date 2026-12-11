@@ -1,4 +1,4 @@
-import { update } from './store';
+import { selectExercises, update } from './store';
 import type { ActiveWorkout, PlanId } from './types';
 import * as workout from './workout';
 
@@ -9,10 +9,19 @@ function mutateActive(change: (active: ActiveWorkout) => ActiveWorkout) {
 }
 
 export function startWorkout(planId: PlanId) {
-  update((state) => ({
-    ...state,
-    active: workout.createWorkout(planId, new Date(), crypto.randomUUID()),
-  }));
+  update((state) => {
+    const enabled = new Set(
+      selectExercises(state)
+        .filter((exercise) => exercise.enabled)
+        .map((exercise) => exercise.id),
+    );
+    return {
+      ...state,
+      active: workout.createWorkout(planId, new Date(), crypto.randomUUID(), (id) =>
+        enabled.has(id),
+      ),
+    };
+  });
 }
 
 export function completeSet() {

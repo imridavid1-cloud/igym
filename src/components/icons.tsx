@@ -18,6 +18,14 @@ export function CloseIcon() {
   );
 }
 
+export function ForwardIcon() {
+  return (
+    <svg {...common}>
+      <path d="M11 3L5 9l6 6" />
+    </svg>
+  );
+}
+
 /** חץ חזרה. ב-RTL "אחורה" פונה ימינה. */
 export function BackIcon() {
   return (

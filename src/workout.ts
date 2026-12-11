@@ -32,7 +32,15 @@ function advance(session: Session, fromIndex: number, now: Date): ActiveWorkout 
   };
 }
 
-export function createWorkout(planId: PlanId, now: Date, id: string): ActiveWorkout {
+/**
+ * אימון חדש. אם תרגיל ברירת המחדל של משבצת מושבת, נבחרת החלופה הפעילה הראשונה.
+ */
+export function createWorkout(
+  planId: PlanId,
+  now: Date,
+  id: string,
+  isEnabled: (exerciseId: string) => boolean = () => true,
+): ActiveWorkout {
   return {
     session: {
       id,
@@ -40,7 +48,8 @@ export function createWorkout(planId: PlanId, now: Date, id: string): ActiveWork
       startedAt: now.toISOString(),
       slots: PLANS[planId].slots.map((slot) => ({
         slotId: slot.id,
-        exerciseId: slot.defaultExerciseId,
+        exerciseId:
+          [slot.defaultExerciseId, ...slot.alternativeIds].find(isEnabled) ?? slot.defaultExerciseId,
         setsDone: 0,
         status: 'skipped',
       })),

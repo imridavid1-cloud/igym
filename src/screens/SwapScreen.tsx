@@ -18,7 +18,18 @@ export function SwapScreen({ active }: { active: ActiveWorkout }) {
   const current = byId.get(currentId);
 
   // ברירת המחדל של המשבצת והחלופות שלה, בלי התרגיל הנוכחי ובלי תרגילים מושבתים
-  const options = [slot.defaultExerciseId, ...slot.alternativeIds]
+  // ואחריהם תרגילים שהמשתמש הוסיף לאותו שריר ומאותו סוג
+  const kind = slot.durationSec ? 'timed' : 'reps';
+  const slotIds = [slot.defaultExerciseId, ...slot.alternativeIds];
+  const customIds = exercises
+    .filter(
+      (exercise) =>
+        exercise.id.startsWith('custom-') &&
+        exercise.primaryMuscle === slot.muscle &&
+        exercise.kind === kind,
+    )
+    .map((exercise) => exercise.id);
+  const options = [...new Set([...slotIds, ...customIds])]
     .filter((id) => id !== currentId)
     .map((id) => byId.get(id))
     .filter((exercise): exercise is Exercise => exercise !== undefined && exercise.enabled);

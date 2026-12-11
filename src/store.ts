@@ -218,6 +218,22 @@ export function patchExercise(id: string, patch: Partial<Omit<Exercise, 'id'>>) 
   });
 }
 
+/** האם התרגיל מופיע באימון כלשהו (בהיסטוריה או באימון הפעיל). תרגיל כזה אפשר רק להשבית. */
+export function isExerciseUsed(id: string, current: AppState = state): boolean {
+  const sessions = current.active ? [...current.sessions, current.active.session] : current.sessions;
+  return sessions.some((session) => session.slots.some((entry) => entry.exerciseId === id));
+}
+
+/** מחיקה לצמיתות: רק תרגיל שהמשתמש הוסיף ושלא מופיע באף אימון. מחזיר האם נמחק. */
+export function deleteCustomExercise(id: string): boolean {
+  if (SEED_IDS.has(id) || isExerciseUsed(id)) return false;
+  update((current) => ({
+    ...current,
+    customExercises: current.customExercises.filter((exercise) => exercise.id !== id),
+  }));
+  return true;
+}
+
 export function addExercise(exercise: Omit<Exercise, 'id'>): Exercise {
   const created: Exercise = { ...exercise, id: `custom-${crypto.randomUUID()}` };
   update((current) => ({
@@ -254,7 +270,34 @@ export function importBackup(text: string) {
   if (!isRecord(raw) || raw.app !== 'igym') {
     throw new Error('הקובץ אינו גיבוי של האפליקציה');
   }
-  commit(parseState(raw));
+  const imported = parseState(raw);
+  // הנתונים הגיעו זה עתה מקובץ גיבוי, אז אין צורך להזכיר לגבות
+  commit({
+    ...imported,
+    settings: { ...imported.settings, lastBackupAt: new Date().toISOString() },
+  });
+}
+
+/** נקרא אחרי שקובץ הגיבוי נשמר או שותף בהצלחה */
+export function recordBackup() {
+  update((current) => ({
+    ...current,
+    settings: { ...current.settings, lastBackupAt: new Date().toISOString() },
+  }));
+}
+
+/** מספר האימונים שהסתיימו מאז הגיבוי האחרון */
+export function sessionsSinceBackup(current: AppState): number {
+  const since = current.settings.lastBackupAt;
+  return current.sessions.filter((session) => !since || session.startedAt > since).length;
+}
+
+export function hasUserData(current: AppState): boolean {
+  return (
+    current.sessions.length > 0 ||
+    current.customExercises.length > 0 ||
+    Object.keys(current.exerciseOverrides).length > 0
+  );
 }
 
 export function clearAll() {

@@ -125,11 +125,17 @@ describe('שכבת האחסון', () => {
     expect(store.getState().sessions).toEqual([]);
     expect(store.getExercise('squat')!.lastWeightKg).toBeUndefined();
 
+    // הייבוא מוסיף רק את מועד הגיבוי; כל השאר זהה
+    const restored = {
+      ...before,
+      settings: { ...before.settings, lastBackupAt: expect.any(String) },
+    };
     store.importBackup(backup);
-    expect(store.getState()).toEqual(before);
+    expect(store.getState()).toEqual(restored);
+    expect(store.getState().sessions).toEqual(before.sessions);
 
     const reopened = await openApp();
-    expect(reopened.getState()).toEqual(before);
+    expect(reopened.getState()).toEqual(restored);
   });
 
   it('ייבוא של קובץ לא תקין נדחה ולא משנה את הנתונים', async () => {
@@ -211,6 +217,81 @@ describe('שכבת האחסון', () => {
     storage.failWrites = false;
     store.update((s) => s);
     expect(JSON.parse(storage.getItem('igym.v1')!).sessions).toHaveLength(1);
+  });
+
+  it('מחיקה לצמיתות רק לתרגיל שלי שלא מופיע בהיסטוריה', async () => {
+    const store = await openApp();
+    const base = {
+      primaryMuscle: 'chest' as const,
+      secondaryMuscles: [],
+      equipment: 'מכונה',
+      kind: 'reps' as const,
+      enabled: true,
+    };
+    const unused = store.addExercise({ ...base, name: 'חדש' });
+    const used = store.addExercise({ ...base, name: 'בשימוש' });
+    store.update((s) => ({
+      ...s,
+      sessions: [{ ...SESSION, slots: [{ ...SESSION.slots[0], exerciseId: used.id }] }],
+    }));
+
+    expect(store.deleteCustomExercise('squat')).toBe(false);
+    expect(store.deleteCustomExercise(used.id)).toBe(false);
+    expect(store.deleteCustomExercise(unused.id)).toBe(true);
+    expect(store.getExercise(used.id)).toBeDefined();
+    expect(store.getExercise(unused.id)).toBeUndefined();
+    expect(store.getExercise('squat')).toBeDefined();
+  });
+
+  it('הסרת סרטון או תמונה מתרגיל במאגר נשמרת גם אחרי פתיחה מחדש', async () => {
+    const first = await openApp();
+    expect(first.getExercise('deadlift')!.videoUrl).toContain('youtube.com');
+    first.patchExercise('deadlift', { videoUrl: '', image: '' });
+    const second = await openApp();
+    expect(second.getExercise('deadlift')!.videoUrl).toBe('');
+  });
+
+  it('תמונה: מתקבלת תמונה מוטמעת או נתיב מקומי, כתובת חיצונית נזרקת', async () => {
+    const store = await openApp();
+    store.importBackup(
+      JSON.stringify({
+        app: 'igym',
+        schemaVersion: 1,
+        exerciseOverrides: {
+          squat: { image: 'https://evil.example/x.png' },
+          deadlift: { image: 'data:image/jpeg;base64,AAAA' },
+          plank: { image: 'exercises/plank.jpg' },
+          'leg-press': { image: '//evil.example/x.png' },
+        },
+      }),
+    );
+    expect(store.getExercise('squat')!.image).toBeUndefined();
+    expect(store.getExercise('leg-press')!.image).toBeUndefined();
+    expect(store.getExercise('deadlift')!.image).toBe('data:image/jpeg;base64,AAAA');
+    expect(store.getExercise('plank')!.image).toBe('exercises/plank.jpg');
+  });
+
+  it('תזכורת גיבוי: סופרת אימונים מאז הגיבוי האחרון, וייבוא מאפס אותה', async () => {
+    const store = await openApp();
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      ...SESSION,
+      id: `s${i}`,
+      startedAt: `2026-11-${String(i + 1).padStart(2, '0')}T17:00:00.000Z`,
+    }));
+    store.update((s) => ({ ...s, sessions: many }));
+    expect(store.sessionsSinceBackup(store.getState())).toBe(12);
+    expect(store.hasUserData(store.getState())).toBe(true);
+
+    const backup = store.exportBackup();
+    store.recordBackup();
+    expect(store.sessionsSinceBackup(store.getState())).toBe(0);
+    expect((await openApp()).getState().settings.lastBackupAt).toBeDefined();
+
+    store.clearAll();
+    expect(store.hasUserData(store.getState())).toBe(false);
+    store.importBackup(backup);
+    expect(store.getState().sessions).toHaveLength(12);
+    expect(store.sessionsSinceBackup(store.getState())).toBe(0);
   });
 
   it('נתונים פגומים בדיסק לא מפילים את האפליקציה ונשמרים בצד', async () => {

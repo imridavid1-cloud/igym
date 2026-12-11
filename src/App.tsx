@@ -11,6 +11,7 @@ import { WarmupScreen } from './screens/WarmupScreen';
 import { PlayerScreen } from './screens/PlayerScreen';
 import { FinishScreen } from './screens/FinishScreen';
 import { SwapScreen } from './screens/SwapScreen';
+import { ExerciseEditScreen } from './screens/ExerciseEditScreen';
 
 function Redirect({ to }: { to: string }) {
   useEffect(() => navigate(to), [to]);
@@ -60,6 +61,22 @@ export function App() {
     return (
       <Shell>
         <WarmupScreen planId={route === '/start/A' ? 'A' : 'B'} />
+      </Shell>
+    );
+  }
+
+  if (route === '/exercises/new') {
+    return (
+      <Shell>
+        <ExerciseEditScreen />
+      </Shell>
+    );
+  }
+  if (route.startsWith('/exercises/edit/')) {
+    const id = decodeURIComponent(route.slice('/exercises/edit/'.length));
+    return (
+      <Shell>
+        <ExerciseEditScreen key={id} exerciseId={id} />
       </Shell>
     );
   }

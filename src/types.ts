@@ -55,4 +55,5 @@ export interface ActiveWorkout {
 
 export interface Settings {
   plankDurationSec: number; // המשך האחרון שנבחר לבטן סטטי
+  lastBackupAt?: string; // מתי יוצא או יובא גיבוי לאחרונה (ISO)
 }
