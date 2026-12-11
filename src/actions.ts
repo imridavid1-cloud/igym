@@ -23,6 +23,14 @@ export function skipSlot() {
   mutateActive((active) => workout.skipSlot(active, new Date()));
 }
 
+export function swapExercise(exerciseId: string) {
+  mutateActive((active) => workout.swapExercise(active, exerciseId));
+}
+
+export function setPlankDuration(seconds: number) {
+  update((state) => ({ ...state, settings: { ...state.settings, plankDurationSec: seconds } }));
+}
+
 export function undoSet() {
   mutateActive(workout.undoSet);
 }

@@ -104,6 +104,20 @@ export function endEarly(active: ActiveWorkout, now: Date): ActiveWorkout {
   return advance(active.session, active.session.slots.length - 1, now);
 }
 
+/** "החלף תרגיל": משנה את התרגיל במשבצת הנוכחית, באימון הזה בלבד. הסטים שבוצעו נשארים. */
+export function swapExercise(active: ActiveWorkout, exerciseId: string): ActiveWorkout {
+  if (isFinished(active)) return active;
+  return {
+    ...active,
+    session: {
+      ...active.session,
+      slots: active.session.slots.map((entry, index) =>
+        index === active.slotIndex ? { ...entry, exerciseId } : entry,
+      ),
+    },
+  };
+}
+
 export function setsDoneTotal(session: Session): number {
   return session.slots.reduce((sum, entry) => sum + entry.setsDone, 0);
 }

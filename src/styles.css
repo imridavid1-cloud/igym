@@ -552,3 +552,120 @@ button {
   font-weight: 700;
   text-align: left;
 }
+
+/* ---- החלפת תרגיל ---- */
+
+.stack-4,
+.stack-10 {
+  display: flex;
+  flex-direction: column;
+}
+.stack-4 { gap: 4px; }
+.stack-10 { gap: 10px; }
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+a.btn-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.topbar__heading {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.swap-current {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.swap-item {
+  width: 100%;
+  text-align: right;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.swap-item:active {
+  background: var(--surface);
+}
+
+.swap-item__thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.swap-note {
+  margin-top: auto;
+  line-height: 1.5;
+}
+
+/* ---- טיימר בטן ---- */
+
+.timer {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  align-self: center;
+}
+
+.timer svg {
+  display: block;
+}
+
+.timer__time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 72px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.durations {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.durations__btn {
+  height: var(--touch);
+  border-radius: 12px;
+  border: 1px solid var(--outline);
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.durations__btn[aria-pressed='true'] {
+  border-color: var(--selected);
+  background: var(--selected);
+  font-weight: 700;
+}
+
+.durations__btn:disabled {
+  opacity: 0.5;
+}
+
+.btn-primary--stop {
+  background: var(--surface);
+}

@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { completeSet, discardWorkout, endWorkoutEarly, skipSlot, undoSet } from '../actions';
 import { CloseIcon } from '../components/icons';
+import { PlankTimer } from '../components/PlankTimer';
 import { MUSCLE_LABELS } from '../data/muscles';
 import { PLANS } from '../data/plans';
-import { formatClock, formatDuration } from '../format';
+import { formatClock } from '../format';
 import { useNow } from '../hooks';
 import { navigate } from '../router';
 import { patchExercise, selectExercises, useAppState } from '../store';
@@ -96,6 +97,33 @@ export function PlayerScreen({ active }: { active: ActiveWorkout }) {
   const elapsedSec = (now.getTime() - new Date(session.startedAt).getTime()) / 1000;
   const name = exercise?.name ?? 'תרגיל לא ידוע';
 
+  // שורת "אחריו" וכפתורי דילוג והחלפה, משותפים לתרגיל רגיל ולטיימר
+  const secondary = (
+    <>
+      <p className="muted muted--sm center">
+        {nextEntry ? `אחריו: ${findExercise(nextEntry.exerciseId)?.name ?? ''}` : 'זה התרגיל האחרון'}
+      </p>
+      <div className="grid-2">
+        <button type="button" className="btn-outline" onClick={skipSlot}>
+          דלג על התרגיל
+        </button>
+        <a href="#/workout/swap" className="btn-outline">
+          החלף תרגיל
+        </a>
+      </div>
+      {slot.durationSec !== undefined && (
+        <button
+          type="button"
+          className="btn-text center"
+          onClick={undoSet}
+          disabled={!canUndo(active)}
+        >
+          חזרה סט אחד
+        </button>
+      )}
+    </>
+  );
+
   const discard = () => {
     discardWorkout();
     navigate('/');
@@ -123,11 +151,25 @@ export function PlayerScreen({ active }: { active: ActiveWorkout }) {
         <Progress active={active} />
       </div>
 
-      {exercise?.image ? (
-        <img className="exercise-image" src={exercise.image} alt="" />
+      {slot.durationSec ? (
+        <>
+          <div className="stack-6 center">
+            <p className="label">{MUSCLE_LABELS[slot.muscle]}</p>
+            <h1 className="exercise-name">{name}</h1>
+            <p className="muted">
+              סט {entry.setsDone + 1} מתוך {slot.sets}
+            </p>
+          </div>
+          {/* key: טיימר חדש לכל סט */}
+          <PlankTimer key={`${slotIndex}-${entry.setsDone}`} secondary={secondary} />
+        </>
       ) : (
-        <div className="exercise-image exercise-image--empty">{name}</div>
-      )}
+        <>
+          {exercise?.image ? (
+            <img className="exercise-image" src={exercise.image} alt="" />
+          ) : (
+            <div className="exercise-image exercise-image--empty">{name}</div>
+          )}
 
       <div className="stack-6">
         <p className="label">{MUSCLE_LABELS[slot.muscle]}</p>
@@ -152,33 +194,26 @@ export function PlayerScreen({ active }: { active: ActiveWorkout }) {
           </p>
         </div>
         <div className="stack-2 set-card__end">
-          <p className="muted">{slot.durationSec ? 'משך' : 'חזרות'}</p>
-          <p className="big-number ltr">
-            {slot.durationSec ? formatDuration(slot.durationSec) : slot.reps}
-          </p>
+          <p className="muted">חזרות</p>
+          <p className="big-number ltr">{slot.reps}</p>
         </div>
       </div>
 
       <div className="row-spread">
-        {exercise && !slot.durationSec ? <WeightLine key={exercise.id} exercise={exercise} /> : <span />}
+        {exercise ? <WeightLine key={exercise.id} exercise={exercise} /> : <span />}
         <button type="button" className="btn-text" onClick={undoSet} disabled={!canUndo(active)}>
           חזרה סט אחד
         </button>
       </div>
 
       <div className="bottom-actions">
-        <p className="muted muted--sm center">
-          {nextEntry
-            ? `אחריו: ${findExercise(nextEntry.exerciseId)?.name ?? ''}`
-            : 'זה התרגיל האחרון'}
-        </p>
-        <button type="button" className="btn-outline" onClick={skipSlot}>
-          דלג על התרגיל
-        </button>
+        {secondary}
         <button type="button" className="btn-primary" onClick={completeSet}>
           הבא
         </button>
       </div>
+        </>
+      )}
 
       <dialog ref={closeDialog} className="dialog" aria-labelledby="close-title">
         <h2 id="close-title" className="dialog__title">

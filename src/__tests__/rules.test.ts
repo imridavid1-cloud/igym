@@ -6,6 +6,7 @@ import {
   dayKey,
   daysBetween,
   estimateMinutes,
+  lastPerformedAt,
   lastSession,
   restConflicts,
   sessionMinutes,
@@ -89,6 +90,19 @@ describe('יום האימון', () => {
   it('ימים בין תאריכים נספרים לפי ימי לוח', () => {
     expect(daysBetween('2026-12-11T00:05:00', NOW)).toBe(0);
     expect(daysBetween('2026-12-09T23:59:00', NOW)).toBe(2);
+  });
+});
+
+describe('מתי תרגיל בוצע לאחרונה', () => {
+  it('מחזיר את האימון האחרון שבו בוצע לפחות סט אחד', () => {
+    const older = fullSession('B', '2026-11-29T17:00:00');
+    const newer = fullSession('B', '2026-12-06T17:00:00');
+    expect(lastPerformedAt('pec-fly', [newer, older])).toBe(newer.startedAt);
+    expect(lastPerformedAt('push-up', [newer, older])).toBeUndefined();
+
+    const start = new Date('2026-12-10T17:00:00');
+    const skipped = toFinishedSession(skipSlot(createWorkout('B', start, 's'), start), start);
+    expect(lastPerformedAt('pec-fly', [newer, skipped])).toBe(newer.startedAt);
   });
 });
 

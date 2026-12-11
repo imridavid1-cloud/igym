@@ -60,6 +60,18 @@ export function restConflicts(
   return planMuscles(PLANS[planId]).filter((muscle) => muscle !== 'abs' && worked.has(muscle));
 }
 
+/** שעת ההתחלה של האימון האחרון שבו התרגיל בוצע בפועל (לפחות סט אחד) */
+export function lastPerformedAt(exerciseId: string, sessions: Session[]): string | undefined {
+  let latest: string | undefined;
+  for (const session of sessions) {
+    const performed = session.slots.some(
+      (entry) => entry.exerciseId === exerciseId && entry.setsDone > 0,
+    );
+    if (performed && (!latest || session.startedAt > latest)) latest = session.startedAt;
+  }
+  return latest;
+}
+
 export function sessionMinutes(session: Session): number {
   if (!session.finishedAt) return 0;
   const ms = new Date(session.finishedAt).getTime() - new Date(session.startedAt).getTime();

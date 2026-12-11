@@ -9,6 +9,7 @@ import {
   isFinished,
   setsDoneTotal,
   skipSlot,
+  swapExercise,
   toFinishedSession,
   undoSet,
 } from '../workout';
@@ -108,6 +109,19 @@ describe('לוגיקת האימון', () => {
     let active = press(before, 9);
     for (let i = 0; i < 9; i++) active = undoSet(active);
     expect(active).toEqual(before);
+  });
+
+  it('החלפת תרגיל משנה רק את המשבצת הנוכחית, והסטים והחזרות נשארים לפי המשבצת', () => {
+    const before = press(createWorkout('B', START, 'id'), 7); // משבצת 3, אחרי סט אחד
+    const active = swapExercise(before, 'push-up');
+    expect(active.slotIndex).toBe(2);
+    expect(active.session.slots[2]).toMatchObject({ exerciseId: 'push-up', setsDone: 1 });
+    expect(active.session.slots.filter((s) => s.exerciseId === 'push-up')).toHaveLength(1);
+    // עדיין שלושה סטים במשבצת, ועדיין 28 בסך הכול
+    expect(isFinished(press(active, 21))).toBe(true);
+    // אימון חדש חוזר לברירת המחדל: ההחלפה חלה על האימון הנוכחי בלבד
+    expect(createWorkout('B', LATER, 'next').session.slots[2].exerciseId).toBe('flat-press');
+    expect(PLANS.B.slots[2].defaultExerciseId).toBe('flat-press');
   });
 
   it('סיום מוקדם מדלג על מה שנשאר', () => {

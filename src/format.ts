@@ -46,6 +46,7 @@ export function formatDuration(sec: number): string {
 
 /** "3 סטים של 8–10" או "3 סטים של דקה" */
 export function formatSlotTarget(slot: Slot): string {
-  const target = slot.durationSec ? formatDuration(slot.durationSec) : slot.reps;
-  return `${formatSets(slot.sets)} של ${target}`;
+  if (slot.durationSec) return `${formatSets(slot.sets)} של ${formatDuration(slot.durationSec)}`;
+  // טווח כמו 8–10 בתוך משפט עברי מתהפך ל-10–8, אז מבודדים אותו כקטע משמאל לימין
+  return `${formatSets(slot.sets)} של \u2066${slot.reps}\u2069`;
 }

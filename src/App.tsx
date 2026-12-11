@@ -10,6 +10,7 @@ import { HistoryScreen } from './screens/HistoryScreen';
 import { WarmupScreen } from './screens/WarmupScreen';
 import { PlayerScreen } from './screens/PlayerScreen';
 import { FinishScreen } from './screens/FinishScreen';
+import { SwapScreen } from './screens/SwapScreen';
 
 function Redirect({ to }: { to: string }) {
   useEffect(() => navigate(to), [to]);
@@ -35,7 +36,7 @@ export function App() {
   const route = useRoute();
   const active = useAppState((state) => state.active);
 
-  useWakeLock(route === '/workout' && active !== null && !isFinished(active));
+  useWakeLock(route.startsWith('/workout') && active !== null && !isFinished(active));
 
   // מסכי האימון: מסך מלא, בלי ניווט תחתון
   if (route === '/workout') {
@@ -43,6 +44,14 @@ export function App() {
     return (
       <Shell>
         {isFinished(active) ? <FinishScreen active={active} /> : <PlayerScreen active={active} />}
+      </Shell>
+    );
+  }
+  if (route === '/workout/swap') {
+    if (!active || isFinished(active)) return <Redirect to="/workout" />;
+    return (
+      <Shell>
+        <SwapScreen active={active} />
       </Shell>
     );
   }
