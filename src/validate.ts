@@ -26,6 +26,7 @@ const isString = (v: unknown): v is string => typeof v === 'string';
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 const isMuscle = (v: unknown): v is MuscleGroup => isString(v) && MUSCLES.includes(v);
 const isMuscleList = (v: unknown): v is MuscleGroup[] => Array.isArray(v) && v.every(isMuscle);
+const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 const isKind = (v: unknown): v is Exercise['kind'] => v === 'reps' || v === 'timed';
 const isWeight = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1000;
@@ -81,6 +82,7 @@ export function parseExerciseFields(raw: unknown): Partial<Omit<Exercise, 'id'>>
       videoUrl !== undefined && (videoUrl === '' || isAllowedVideoUrl(videoUrl))
         ? videoUrl
         : undefined,
+    tips: optional(raw.tips, isStringList, 'דגשי ביצוע'),
     kind: optional(raw.kind, isKind, 'סוג תרגיל'),
     enabled: optional(raw.enabled, isBoolean, 'מצב תרגיל'),
     lastWeightKg: optional(raw.lastWeightKg, isWeight, 'משקל'),

@@ -10,6 +10,7 @@ export interface Exercise {
   equipment: string; // מכונה, משקולות חופשיות, כבלים, משקל גוף
   image?: string; // נתיב מקומי
   videoUrl?: string; // קישור יוטיוב
+  tips?: string[]; // דגשי ביצוע, שורה לכל דגש
   kind: 'reps' | 'timed'; // timed = בטן סטטי
   enabled: boolean; // אפשר להשבית תרגיל בלי למחוק
   lastWeightKg?: number; // אופציונלי, לא בולט

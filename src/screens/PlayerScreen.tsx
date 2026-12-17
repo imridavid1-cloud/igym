@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { completeSet, discardWorkout, endWorkoutEarly, skipSlot, undoSet } from '../actions';
+import { ExerciseThumb } from '../components/ExerciseThumb';
+import { HowTo } from '../components/HowTo';
 import { CloseIcon } from '../components/icons';
 import { PlankTimer } from '../components/PlankTimer';
 import { MUSCLE_LABELS } from '../data/muscles';
@@ -94,15 +96,17 @@ export function PlayerScreen({ active }: { active: ActiveWorkout }) {
   const findExercise = (id: string) => exercises.find((exercise) => exercise.id === id);
   const exercise = findExercise(entry.exerciseId);
   const nextEntry = session.slots[slotIndex + 1];
+  const next = nextEntry && findExercise(nextEntry.exerciseId);
   const elapsedSec = (now.getTime() - new Date(session.startedAt).getTime()) / 1000;
   const name = exercise?.name ?? 'תרגיל לא ידוע';
 
   // שורת "אחריו" וכפתורי דילוג והחלפה, משותפים לתרגיל רגיל ולטיימר
   const secondary = (
     <>
-      <p className="muted muted--sm center">
-        {nextEntry ? `אחריו: ${findExercise(nextEntry.exerciseId)?.name ?? ''}` : 'זה התרגיל האחרון'}
-      </p>
+      <div className="next-up muted muted--sm">
+        {next && <ExerciseThumb exercise={next} small />}
+        <p>{next ? `אחריו: ${next.name}` : 'זה התרגיל האחרון'}</p>
+      </div>
       <div className="grid-2">
         <button type="button" className="btn-outline" onClick={skipSlot}>
           דלג על התרגיל
@@ -153,12 +157,16 @@ export function PlayerScreen({ active }: { active: ActiveWorkout }) {
 
       {slot.durationSec ? (
         <>
-          <div className="stack-6 center">
-            <p className="label">{MUSCLE_LABELS[slot.muscle]}</p>
-            <h1 className="exercise-name">{name}</h1>
-            <p className="muted">
-              סט {entry.setsDone + 1} מתוך {slot.sets}
-            </p>
+          <div className="with-thumb">
+            <ExerciseThumb exercise={exercise} />
+            <div className="stack-2">
+              <p className="label">{MUSCLE_LABELS[slot.muscle]}</p>
+              <h1 className="exercise-name">{name}</h1>
+              <p className="muted">
+                סט {entry.setsDone + 1} מתוך {slot.sets}
+              </p>
+            </div>
+            {exercise && <HowTo exercise={exercise} />}
           </div>
           {/* key: טיימר חדש לכל סט */}
           <PlankTimer key={`${slotIndex}-${entry.setsDone}`} secondary={secondary} />
@@ -174,16 +182,7 @@ export function PlayerScreen({ active }: { active: ActiveWorkout }) {
       <div className="stack-6">
         <p className="label">{MUSCLE_LABELS[slot.muscle]}</p>
         <h1 className="exercise-name">{name}</h1>
-        {exercise?.videoUrl && (
-          <a
-            className="link-video"
-            href={exercise.videoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            איך מבצעים · סרטון
-          </a>
-        )}
+        {exercise && <HowTo exercise={exercise} />}
       </div>
 
       <div className="set-card">

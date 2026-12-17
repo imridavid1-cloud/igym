@@ -251,6 +251,15 @@ describe('שכבת האחסון', () => {
     expect(second.getExercise('deadlift')!.videoUrl).toBe('');
   });
 
+  it('דגשי ביצוע שנערכו נשמרים ועוברים בגיבוי', async () => {
+    const store = await openApp();
+    store.patchExercise('squat', { tips: ['גב ישר', 'לרדת לאט'] });
+    const backup = store.exportBackup();
+    store.clearAll();
+    store.importBackup(backup);
+    expect((await openApp()).getExercise('squat')!.tips).toEqual(['גב ישר', 'לרדת לאט']);
+  });
+
   it('תמונה: מתקבלת תמונה מוטמעת או נתיב מקומי, כתובת חיצונית נזרקת', async () => {
     const store = await openApp();
     store.importBackup(

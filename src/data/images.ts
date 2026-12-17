@@ -65,6 +65,8 @@ const WITH_IMAGE = [
   'walking-lunge',
 ];
 
-export const EXERCISE_IMAGES: Record<string, string> = Object.fromEntries(
-  WITH_IMAGE.map((id) => [id, `exercises/${id}.jpg`]),
-);
+export const EXERCISE_IMAGES: Record<string, string> = {
+  ...Object.fromEntries(WITH_IMAGE.map((id) => [id, `exercises/${id}.jpg`])),
+  // אין תמונה מתאימה במאגר החופשי, ולכן איור שצויר לאפליקציה
+  'hollow-hold': 'exercises/hollow-hold.svg',
+};

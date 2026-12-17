@@ -16,6 +16,22 @@ import { isAllowedVideoUrl } from '../validate';
 
 const EQUIPMENT = ['מכונה', 'משקולות חופשיות', 'כבלים', 'משקל גוף'];
 
+/**
+ * רק מה שהשתנה נשמר כעריכה. אחרת כל שמירה הייתה מקפיאה את כל השדות,
+ * ותמונות או דגשים חדשים שמגיעים בעדכון לא היו מופיעים בתרגיל הזה.
+ */
+function changedFields(existing: Exercise, fields: Partial<Exercise>): Partial<Exercise> {
+  const isEmpty = (value: unknown) =>
+    value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
+  return Object.fromEntries(
+    Object.entries(fields).filter(([key, value]) => {
+      const before = existing[key as keyof Exercise];
+      if (isEmpty(before) && isEmpty(value)) return false;
+      return JSON.stringify(before) !== JSON.stringify(value);
+    }),
+  );
+}
+
 /** עריכת תרגיל קיים (exerciseId) או הוספת תרגיל חדש (בלי exerciseId) */
 export function ExerciseEditScreen({ exerciseId }: { exerciseId?: string }) {
   const exercises = useAppState(selectExercises);
@@ -27,6 +43,7 @@ export function ExerciseEditScreen({ exerciseId }: { exerciseId?: string }) {
   const [equipment, setEquipment] = useState(existing?.equipment || EQUIPMENT[0]);
   const [kind, setKind] = useState<Exercise['kind']>(existing?.kind ?? 'reps');
   const [videoUrl, setVideoUrl] = useState(existing?.videoUrl ?? '');
+  const [tips, setTips] = useState(existing?.tips?.join('\n') ?? '');
   const [image, setImage] = useState(existing?.image || undefined);
   const [error, setError] = useState('');
 
@@ -72,8 +89,12 @@ export function ExerciseEditScreen({ exerciseId }: { exerciseId?: string }) {
       // מחרוזת ריקה נשמרת כ"הוסר", כדי שהסרה תגבר על הערך שבמאגר
       videoUrl: trimmedUrl,
       image: image ?? '',
+      tips: tips
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
     };
-    if (existing) patchExercise(existing.id, fields);
+    if (existing) patchExercise(existing.id, changedFields(existing, fields));
     else addExercise({ ...fields, secondaryMuscles: [], kind, enabled: true });
     navigate('/exercises');
   };
@@ -165,6 +186,17 @@ export function ExerciseEditScreen({ exerciseId }: { exerciseId?: string }) {
           placeholder="https://www.youtube.com/watch?v=..."
           value={videoUrl}
           onChange={(event) => setVideoUrl(event.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="ex-tips">דגשי ביצוע (שורה לכל דגש)</label>
+        <textarea
+          id="ex-tips"
+          className="input input--multiline"
+          rows={4}
+          value={tips}
+          onChange={(event) => setTips(event.target.value)}
         />
       </div>
 

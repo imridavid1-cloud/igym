@@ -1,3 +1,4 @@
+import { ExerciseThumb } from '../components/ExerciseThumb';
 import { MUSCLE_LABELS, MUSCLE_ORDER } from '../data/muscles';
 import { selectExercises, useAppState } from '../store';
 
@@ -27,11 +28,7 @@ export function ExercisesScreen() {
                     href={`#/exercises/edit/${exercise.id}`}
                     className={exercise.enabled ? 'swap-item' : 'swap-item swap-item--disabled'}
                   >
-                    {exercise.image ? (
-                      <img className="swap-item__thumb" src={exercise.image} alt="" />
-                    ) : (
-                      <span className="swap-item__thumb" />
-                    )}
+                    <ExerciseThumb exercise={exercise} />
                     <span className="stack-4">
                       <span className="list__title">{exercise.name}</span>
                       <span className="muted muted--sm">

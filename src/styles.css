@@ -437,6 +437,12 @@ button {
 }
 
 .link-video {
+  background: none;
+  border: 0;
+  padding-inline: 0;
+  font-family: inherit;
+  color: var(--accent);
+  cursor: pointer;
   align-self: flex-start;
   font-size: 15px;
   font-weight: 500;
@@ -603,9 +609,15 @@ a.btn-outline {
   background: var(--surface);
 }
 
-.swap-item__thumb {
+.thumb {
   width: 64px;
   height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-muted);
   flex: none;
   border-radius: 12px;
   background: var(--surface);
@@ -820,8 +832,12 @@ a.swap-item {
 .details__row {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
+}
+
+.details__name {
+  flex: 1;
 }
 
 .details__status {
@@ -840,4 +856,48 @@ a.swap-item {
   padding: 14px 16px;
   font-size: 14px;
   text-align: center;
+}
+
+/* ---- תמונות קטנות ודגשי ביצוע ---- */
+
+.thumb--small {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.with-thumb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.with-thumb .link-video {
+  margin-inline-start: auto;
+  align-self: center;
+  flex: none;
+}
+
+.next-up {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tips {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.input--multiline {
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
 }

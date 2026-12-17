@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SEED_EXERCISES } from '../data/exercises';
+import { EXERCISE_TIPS } from '../data/tips';
 import { PLANS, planMuscles, totalSets } from '../data/plans';
 
 // רשימת קובצי התמונות שבפועל בתיקייה (הקבצים עצמם לא נטענים)
-const imageFiles = Object.keys(import.meta.glob('../../public/exercises/*.jpg')).map(
+const imageFiles = Object.keys(import.meta.glob('../../public/exercises/*.{jpg,svg}')).map(
   (path) => path.replace('../../public/', ''),
 );
 
@@ -26,20 +27,20 @@ describe('נתוני ההתחלה', () => {
     expect(planMuscles(PLANS.B)).toEqual(['chest', 'shoulders', 'biceps', 'abs']);
   });
 
-  it('לכל תרגיל בתוכנית יש תמונה, וכל תמונה קיימת כקובץ מקומי', () => {
-    for (const plan of Object.values(PLANS)) {
-      for (const slot of plan.slots) {
-        expect(byId.get(slot.defaultExerciseId)?.image, slot.defaultExerciseId).toBeTruthy();
-      }
-    }
-    const withImage = SEED_EXERCISES.filter((exercise) => exercise.image);
-    expect(withImage.length).toBe(58);
-    for (const exercise of withImage) {
-      expect(exercise.image).toMatch(/^exercises\/[a-z0-9-]+\.jpg$/);
+  it('לכל תרגיל במאגר יש תמונה, וכל תמונה קיימת כקובץ מקומי', () => {
+    for (const exercise of SEED_EXERCISES) {
+      expect(exercise.image, exercise.id).toMatch(/^exercises\/[a-z0-9-]+\.(jpg|svg)$/);
       expect(imageFiles, exercise.image).toContain(exercise.image);
     }
     // אין קובץ תמונה מיותר שאף תרגיל לא משתמש בו
-    expect(imageFiles).toHaveLength(withImage.length);
+    expect(imageFiles).toHaveLength(SEED_EXERCISES.length);
+  });
+
+  it('דגשי ביצוע שייכים רק לתרגילים שקיימים, ואין דגש ריק', () => {
+    for (const [id, tips] of Object.entries(EXERCISE_TIPS)) {
+      expect(byId.get(id)?.tips, id).toEqual(tips);
+      expect(tips.every((tip) => tip.trim() !== ''), id).toBe(true);
+    }
   });
 
   it('A ו-B לא חולקים קבוצת שריר מלבד בטן', () => {

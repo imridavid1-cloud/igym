@@ -1,4 +1,5 @@
 import { swapExercise } from '../actions';
+import { ExerciseThumb } from '../components/ExerciseThumb';
 import { BackIcon } from '../components/icons';
 import { MUSCLE_LABELS } from '../data/muscles';
 import { PLANS } from '../data/plans';
@@ -52,11 +53,14 @@ export function SwapScreen({ active }: { active: ActiveWorkout }) {
         </a>
         <h1 className="topbar__heading">החלפת תרגיל</h1>
       </div>
-      <div className="stack-4">
-        <p className="muted muted--sm">במקום</p>
-        <p className="swap-current">
-          {current?.name ?? 'תרגיל לא ידוע'} · {formatSlotTarget(slot)}
-        </p>
+      <div className="with-thumb">
+        <ExerciseThumb exercise={current} />
+        <div className="stack-4">
+          <p className="muted muted--sm">במקום</p>
+          <p className="swap-current">
+            {current?.name ?? 'תרגיל לא ידוע'} · {formatSlotTarget(slot)}
+          </p>
+        </div>
       </div>
       <p className="label">חלופות ל{MUSCLE_LABELS[slot.muscle]}</p>
       {options.length === 0 ? (
@@ -66,11 +70,7 @@ export function SwapScreen({ active }: { active: ActiveWorkout }) {
           {options.map((exercise) => (
             <li key={exercise.id}>
               <button type="button" className="swap-item" onClick={() => choose(exercise.id)}>
-                {exercise.image ? (
-                  <img className="swap-item__thumb" src={exercise.image} alt="" />
-                ) : (
-                  <span className="swap-item__thumb" />
-                )}
+                <ExerciseThumb exercise={exercise} />
                 <span className="stack-4">
                   <span className="list__title">{exercise.name}</span>
                   <span className="muted muted--sm">

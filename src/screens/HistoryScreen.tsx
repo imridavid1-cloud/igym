@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { exportToFile } from '../backup';
+import { ExerciseThumb } from '../components/ExerciseThumb';
 import { BackIcon, ForwardIcon } from '../components/icons';
 import { PLANS, totalSets } from '../data/plans';
 import { formatMinutes } from '../format';
@@ -16,7 +17,8 @@ const dateTimeFormat = new Intl.DateTimeFormat('he-IL', { dateStyle: 'long' });
 
 function SessionDetails({ session, exercises }: { session: Session; exercises: Exercise[] }) {
   const plan = PLANS[session.planId];
-  const nameOf = (id: string) => exercises.find((e) => e.id === id)?.name ?? 'תרגיל שנמחק';
+  const find = (id: string) => exercises.find((e) => e.id === id);
+  const nameOf = (id: string) => find(id)?.name ?? 'תרגיל שנמחק';
 
   return (
     <section className="card card--compact">
@@ -39,7 +41,8 @@ function SessionDetails({ session, exercises }: { session: Session; exercises: E
                 : `${entry.setsDone} מתוך ${slot?.sets ?? '?'} סטים`;
           return (
             <li key={entry.slotId} className="details__row">
-              <span className="stack-2">
+              <ExerciseThumb exercise={find(entry.exerciseId)} small />
+              <span className="stack-2 details__name">
                 <span className={entry.status === 'skipped' ? 'muted' : undefined}>
                   {nameOf(entry.exerciseId)}
                 </span>

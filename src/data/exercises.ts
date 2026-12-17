@@ -1,5 +1,6 @@
 import type { Exercise, MuscleGroup } from '../types';
 import { EXERCISE_IMAGES } from './images';
+import { EXERCISE_TIPS } from './tips';
 
 const MACHINE = 'מכונה';
 const FREE = 'משקולות חופשיות';
@@ -22,6 +23,7 @@ function ex(
     kind: 'reps',
     enabled: true,
     image: EXERCISE_IMAGES[id],
+    tips: EXERCISE_TIPS[id],
     ...extra,
   };
 }
@@ -29,7 +31,7 @@ function ex(
 /**
  * מאגר התרגילים שמגיע עם האפליקציה.
  * עריכות של המשתמש נשמרות בנפרד (ראו store.ts) ולא נדרסות כשהקובץ הזה מתעדכן.
- * החלופות (כל מה שלא מופיע בטבלאות באפיון) הן טיוטה לאישור המשתמש.
+ * החלופות (כל מה שלא מופיע בטבלאות באפיון) אושרו על ידי המשתמש בדצמבר 2026.
  */
 export const SEED_EXERCISES: Exercise[] = [
   // רגליים
